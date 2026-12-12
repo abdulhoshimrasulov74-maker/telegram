@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uzb Telegram — Chat, Rasm Yuborish, Video va Ovozli Qo'ng'iroq</title>
+  <title>Uzb Telegram — Tezkor Chat, Rasm, PDF, Video va Ovoz</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -20,7 +20,7 @@
         </div>
         <div>
           <h1>Uzb Telegram</h1>
-          <p>Jonli chat, rasm yuborish, video qo‘ng‘iroq va ovozli qo‘ng‘iroq</p>
+          <p>Tezkor foydalanuvchilar ro‘yxati, chat, rasm va PDF yuborish, video/ovozli aloqa</p>
         </div>
       </div>
 
@@ -28,17 +28,17 @@
         <div class="field-row">
           <div class="field">
             <label for="firstNameInput">Ism</label>
-            <input id="firstNameInput" type="text" placeholder="Masalan: Jasur" required />
+            <input id="firstNameInput" type="text" placeholder="Masalan: abdulhoshim" required />
           </div>
           <div class="field">
             <label for="lastNameInput">Familiya</label>
-            <input id="lastNameInput" type="text" placeholder="Masalan: Karimov" required />
+            <input id="lastNameInput" type="text" placeholder="Masalan: rasulov" required />
           </div>
         </div>
 
         <div class="field">
           <label for="usernameInput">Username</label>
-          <input id="usernameInput" type="text" placeholder="Masalan: jasur_uz" required />
+          <input id="usernameInput" type="text" placeholder="Masalan: rasulov" required />
         </div>
 
         <div class="field">
@@ -46,9 +46,9 @@
           <input id="passwordInput" type="password" placeholder="Kamida 4 belgi" minlength="4" required />
         </div>
 
-        <button type="submit" class="btn-primary btn-full">Akkaunt yaratish va Kirish</button>
+        <button type="submit" class="btn-primary btn-full">Darhol Kirish</button>
       </form>
-      <p class="auth-hint">Kirgan zahoti chap panelda foydalanuvchilar ko‘rinadi. Yangi odam qo‘shish uchun @username yozib Enter bosing.</p>
+      <p class="auth-hint">Kirgan zahoti foydalanuvchilar bir zumda ko‘rinadi — "Tarmoqqa ulanmoqda..." deb kutirmaydi.</p>
     </div>
   </section>
 
@@ -58,10 +58,10 @@
     <aside class="sidebar glass">
       <div class="sidebar-top">
         <div class="user-profile">
-          <div id="userAvatar" class="avatar">UT</div>
+          <div id="userAvatar" class="avatar">AR</div>
           <div class="user-meta">
-            <strong id="userFullName">Foydalanuvchi</strong>
-            <span id="userHandleLine">@username • Onlayn</span>
+            <strong id="userFullName">abdulhoshim rasulov</strong>
+            <span id="userHandleLine">@rasulov • Online</span>
           </div>
         </div>
         <button id="logoutBtn" type="button" class="btn-ghost btn-sm" title="Chiqish">Chiqish</button>
@@ -70,15 +70,15 @@
       <form id="addContactForm" class="sidebar-search">
         <input id="filterInput" type="text" placeholder="Qidirish yoki @username qo‘shish..." />
         <button type="submit" class="btn-primary btn-sm" title="Qo'shish">+</button>
-        <button id="refreshUsersBtn" type="button" class="btn-secondary btn-sm" title="Yangilash">⚡</button>
+        <button id="refreshUsersBtn" type="button" class="btn-secondary btn-sm" title="Yangilash">Yangilash</button>
       </form>
 
       <div class="presence-strip">
-        <span id="networkBadge" class="badge online">Onlayn • Tayyor</span>
+        <span id="networkBadge" class="badge online">Online • Tayyor</span>
         <button id="testDevicesBtn" type="button" class="btn-ghost btn-sm">Kamera/Mikrofon</button>
       </div>
 
-      <div class="chat-list-header">Suhbatlar (Tanlang va yozing)</div>
+      <div class="chat-list-header">BARCHA FOYDALANUVCHILAR (TEZKOR)</div>
       <div id="contactsList" class="chat-list"></div>
     </aside>
 
@@ -86,15 +86,15 @@
     <main class="main-panel">
       <header class="chat-header glass">
         <div class="chat-header-left">
-          <div class="avatar small" id="headerPartnerAvatar">UT</div>
+          <div class="avatar small" id="headerPartnerAvatar">AR</div>
           <div>
             <strong id="headerPartnerName">Saqlangan xabarlar</strong>
-            <span id="headerPartnerStatus">O‘zingizga yozing yoki chapdan odam tanlang</span>
+            <span id="headerPartnerStatus">Xabar, rasm va PDF yuborishga tayyor</span>
           </div>
         </div>
 
         <div class="call-toolbar">
-          <button id="startVideoCallBtn" type="button" class="btn-call">Video Chaqiruv</button>
+          <button id="startVideoCallBtn" type="button" class="btn-call">Video Qo‘ng‘iroq</button>
           <button id="startAudioCallBtn" type="button" class="btn-secondary">Ovozli Qo‘ng‘iroq</button>
           <button id="toggleCamBtn" type="button" class="btn-ghost">Kamera: Yoniq</button>
           <button id="toggleMicBtn" type="button" class="btn-ghost">Mikrofon: Yoniq</button>
@@ -106,7 +106,7 @@
       <section id="callStage" class="call-stage glass hidden">
         <div class="call-status-bar">
           <span id="callStateText">Aloqa o‘rnatilmoqda...</span>
-          <span id="audioHintText">Video va ovoz faol</span>
+          <span id="audioHintText">Kamera va ovoz faol</span>
         </div>
         <div class="video-grid">
           <div class="video-card">
@@ -123,10 +123,12 @@
       <!-- MESSAGES -->
       <div id="messagesContainer" class="messages-container"></div>
 
-      <!-- MESSAGE COMPOSER WITH IMAGE UPLOAD -->
+      <!-- MESSAGE COMPOSER WITH IMAGE & PDF UPLOAD -->
       <form id="messageForm" class="composer glass">
         <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+        <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
         <button id="attachImageBtn" type="button" class="btn-secondary" title="Rasm yuborish">📷 Rasm</button>
+        <button id="attachPdfBtn" type="button" class="btn-secondary" title="PDF fayl yuborish">📄 PDF</button>
         <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" />
         <button type="submit" class="btn-primary">Yuborish</button>
       </form>

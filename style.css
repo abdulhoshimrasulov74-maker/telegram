@@ -126,7 +126,7 @@ input {
   color: var(--text-main);
   font-size: 14px;
   outline: none;
-  transition: border-color 0.12s;
+  transition: border-color 0.1s;
 }
 
 input:focus {
@@ -140,7 +140,7 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s, transform 0.08s;
+  transition: background-color 0.1s, transform 0.06s;
   white-space: nowrap;
 }
 
@@ -311,11 +311,6 @@ button:active {
   font-size: 11px;
   padding: 4px 9px;
   border-radius: 999px;
-  background: rgba(51, 144, 236, 0.18);
-  color: #90caf9;
-}
-
-.badge.online {
   background: rgba(46, 160, 67, 0.22);
   color: #81c784;
 }
@@ -345,7 +340,7 @@ button:active {
   padding: 9px 11px;
   border-radius: 13px;
   cursor: pointer;
-  transition: background-color 0.12s;
+  transition: background-color 0.1s;
 }
 
 .contact-item:hover {
@@ -539,7 +534,7 @@ button:active {
   word-break: break-word;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .msg-row.me .msg-bubble {
@@ -562,6 +557,50 @@ button:active {
   object-fit: cover;
   cursor: zoom-in;
   display: block;
+}
+
+.pdf-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(10, 17, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pdf-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pdf-meta strong {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-meta span {
+  font-size: 11px;
+  color: #90caf9;
+}
+
+.pdf-download-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  background: var(--accent-bright);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.pdf-download-btn:hover {
+  background: var(--accent-hover);
 }
 
 .msg-time {

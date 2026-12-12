@@ -1,16 +1,15 @@
-const ACCOUNT_KEY = "uzb_telegram_user_v6";
-const DIRECTORY_KEY = "uzb_telegram_directory_v6";
-const CHATS_PREFIX = "uzb_telegram_chats_v6_";
-const PEER_PREFIX = "uzbtg_v6_";
-const LOBBY_PREFIX = "uzbtg_v6_slot_";
-const LOBBY_SLOTS = 12;
+const ACCOUNT_KEY = "uzb_telegram_user_v7";
+const DIRECTORY_KEY = "uzb_telegram_directory_v7";
+const CHATS_PREFIX = "uzb_telegram_chats_v7_";
+const PEER_PREFIX = "uzbtg_v7_";
+const LOBBY_PREFIX = "uzbtg_v7_slot_";
+const LOBBY_SLOTS = 8;
 
 const peerRtcConfig = {
   config: {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" }
+      { urls: "stun:stun1.l.google.com:19302" }
     ]
   }
 };
@@ -55,8 +54,11 @@ const localVideo = document.getElementById("localVideo");
 const messagesContainer = document.getElementById("messagesContainer");
 const messageForm = document.getElementById("messageForm");
 const messageInput = document.getElementById("messageInput");
+
 const attachImageBtn = document.getElementById("attachImageBtn");
 const imageFileInput = document.getElementById("imageFileInput");
+const attachPdfBtn = document.getElementById("attachPdfBtn");
+const pdfFileInput = document.getElementById("pdfFileInput");
 
 const imageModal = document.getElementById("imageModal");
 const modalImagePreview = document.getElementById("modalImagePreview");
@@ -103,6 +105,12 @@ function initialsFromName(name) {
   return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "UT";
 }
 
+function formatFileSize(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function getMyProfile() {
   return {
     type: "presence",
@@ -147,7 +155,7 @@ function saveChats() {
     data[uname] = {
       username: c.username,
       fullName: c.fullName,
-      messages: c.messages.slice(-80),
+      messages: c.messages.slice(-50),
       lastText: c.lastText,
       lastTime: c.lastTime
     };
@@ -172,7 +180,7 @@ function loadSavedChats() {
         conn: null,
         messages: Array.isArray(item.messages) ? item.messages : [],
         outbox: [],
-        lastText: item.lastText || "Onlayn",
+        lastText: item.lastText || "Online",
         lastTime: item.lastTime || ""
       });
     }
@@ -194,7 +202,7 @@ function upsertUser(username, fullName = "", online = true) {
       conn: null,
       messages: [],
       outbox: [],
-      lastText: isSelf ? "O‘zingizga yozing va rasm saqlang" : "Suhbat uchun bosing",
+      lastText: isSelf ? "Xabar, rasm va PDF saqlash" : "Suhbat uchun bosing",
       lastTime: nowTime()
     });
   } else {
@@ -259,7 +267,7 @@ function updateHeader() {
   const chat = chats.get(activeTargetUsername);
   headerPartnerAvatar.textContent = initialsFromName(chat.fullName);
   headerPartnerName.textContent = chat.fullName;
-  headerPartnerStatus.textContent = `@${chat.username} • Faol (Chat, Rasm, Video va Ovoz)`;
+  headerPartnerStatus.textContent = `@${chat.username} • Online (Xabar, Rasm, PDF, Video/Ovoz)`;
 }
 
 function renderMessages() {
@@ -268,7 +276,7 @@ function renderMessages() {
   if (!activeTargetUsername || !chats.has(activeTargetUsername)) {
     const note = document.createElement("div");
     note.className = "system-note glass";
-    note.textContent = "Chapdagi foydalanuvchi ustiga bosing va darhol xabar yoki rasm yuboring.";
+    note.textContent = "Chapdagi foydalanuvchi ustiga bosing va xabar, rasm yoki PDF yuboring.";
     messagesContainer.appendChild(note);
     return;
   }
@@ -277,7 +285,7 @@ function renderMessages() {
   if (chat.messages.length === 0) {
     const note = document.createElement("div");
     note.className = "system-note glass";
-    note.textContent = `${chat.fullName} (@${chat.username}) bilan chat ochildi. Xabar yoki 📷 Rasm yuboring!`;
+    note.textContent = `${chat.fullName} (@${chat.username}) bilan chat ochildi. Xabar, 📷 Rasm yoki 📄 PDF yuboring!`;
     messagesContainer.appendChild(note);
     return;
   }
@@ -303,6 +311,33 @@ function renderMessages() {
         imageModal.classList.remove("hidden");
       });
       bubbleEl.appendChild(img);
+    }
+
+    if (m.pdfFile && m.pdfFile.dataUrl) {
+      const pdfBox = document.createElement("div");
+      pdfBox.className = "pdf-card";
+
+      const pdfMeta = document.createElement("div");
+      pdfMeta.className = "pdf-meta";
+
+      const pdfName = document.createElement("strong");
+      pdfName.textContent = `📄 ${m.pdfFile.name || "hujjat.pdf"}`;
+
+      const pdfSize = document.createElement("span");
+      pdfSize.textContent = `PDF • ${formatFileSize(m.pdfFile.size)}`;
+
+      pdfMeta.appendChild(pdfName);
+      pdfMeta.appendChild(pdfSize);
+
+      const dlLink = document.createElement("a");
+      dlLink.className = "pdf-download-btn";
+      dlLink.href = m.pdfFile.dataUrl;
+      dlLink.download = m.pdfFile.name || "hujjat.pdf";
+      dlLink.textContent = "Yuklab olish";
+
+      pdfBox.appendChild(pdfMeta);
+      pdfBox.appendChild(dlLink);
+      bubbleEl.appendChild(pdfBox);
     }
 
     if (m.text) {
@@ -331,20 +366,28 @@ function flushOutbox(chat) {
   }
 }
 
-function receiveIncomingMessage(fromUser, senderName, text, imageData, time) {
+function receiveIncomingMessage(fromUser, senderName, text, imageData, pdfFile, time) {
   const clean = normalizeUsername(fromUser);
   if (!clean) return;
   if (!activeTargetUsername) activeTargetUsername = clean;
 
   const entry = upsertUser(clean, senderName || `@${clean}`, true);
+  let summary = text || "Xabar";
+  if (pdfFile && pdfFile.name) {
+    summary = text ? `📄 ${pdfFile.name} — ${text}` : `📄 ${pdfFile.name}`;
+  } else if (imageData) {
+    summary = text ? `📷 ${text}` : "📷 Rasm";
+  }
+
   entry.messages.push({
     sender: senderName || `@${clean}`,
     text: text || "",
     imageData: imageData || null,
+    pdfFile: pdfFile || null,
     time: time || nowTime(),
     isMe: false
   });
-  entry.lastText = imageData ? (text ? `📷 ${text}` : "📷 Rasm yubordi") : text;
+  entry.lastText = summary;
   entry.lastTime = time || nowTime();
   saveChats();
   renderSidebar();
@@ -374,7 +417,7 @@ function attachDirectConn(conn, remoteUsername) {
       renderSidebar();
       updateHeader();
     } else if (msg.type === "chat") {
-      receiveIncomingMessage(clean, msg.sender, msg.text, msg.imageData, msg.time);
+      receiveIncomingMessage(clean, msg.sender, msg.text, msg.imageData, msg.pdfFile, msg.time);
     }
   });
 
@@ -412,7 +455,7 @@ function openChatWith(username) {
 function setupBroadcastChannel() {
   if (!("BroadcastChannel" in window)) return;
   if (broadcastChan) broadcastChan.close();
-  broadcastChan = new BroadcastChannel("uzb_telegram_bus_v6");
+  broadcastChan = new BroadcastChannel("uzb_telegram_bus_v7");
 
   broadcastChan.onmessage = (ev) => {
     const data = ev.data;
@@ -422,7 +465,7 @@ function setupBroadcastChannel() {
       renderSidebar();
       connectDirect(data.username);
     } else if (data.type === "chat" && data.to === currentUser.username) {
-      receiveIncomingMessage(data.from, data.sender, data.text, data.imageData, data.time);
+      receiveIncomingMessage(data.from, data.sender, data.text, data.imageData, data.pdfFile, data.time);
     }
   };
 }
@@ -479,6 +522,8 @@ function initLobbySlot(slotIndex = 0) {
   lobbyPeer = new Peer(slotId, peerRtcConfig);
 
   lobbyPeer.on("open", () => {
+    networkBadge.textContent = "Online • Tayyor";
+    networkBadge.classList.add("online");
     announcePresenceEverywhere();
   });
 
@@ -652,9 +697,9 @@ function launchMessengerInstant(user) {
   currentUser = user;
   const fullName = `${user.firstName} ${user.lastName}`;
   userFullName.textContent = fullName;
-  userHandleLine.textContent = `@${user.username} • Onlayn`;
+  userHandleLine.textContent = `@${user.username} • Online`;
   userAvatar.textContent = initialsFromName(fullName);
-  networkBadge.textContent = "Onlayn • Tayyor";
+  networkBadge.textContent = "Online • Tayyor";
   networkBadge.classList.add("online");
 
   registerInSharedDirectory(user);
@@ -662,7 +707,7 @@ function launchMessengerInstant(user) {
   authScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
 
-  // Har doim darhol o'zining "Saqlangan xabarlar" va boshqa akkauntlarni ko'rsatadi
+  // Darhol (0ms kutish bilan) foydalanuvchilar va chatni ko'rsatadi
   loadSavedChats();
   loadSharedDirectoryInstant();
   upsertUser(user.username, "Saqlangan xabarlar (Siz)", true);
@@ -680,11 +725,11 @@ function launchMessengerInstant(user) {
   announcePresenceEverywhere();
   initUserPeer(user);
 
-  setInterval(() => announcePresenceEverywhere(), 2500);
+  setInterval(() => announcePresenceEverywhere(), 2000);
 }
 
-/* SEND TEXT OR IMAGE HELPER */
-function dispatchOutgoingMessage({ text = "", imageData = null }) {
+/* SEND TEXT, IMAGE OR PDF */
+function dispatchOutgoingMessage({ text = "", imageData = null, pdfFile = null }) {
   if (!currentUser) return;
   if (!activeTargetUsername) {
     activeTargetUsername = currentUser.username;
@@ -693,15 +738,23 @@ function dispatchOutgoingMessage({ text = "", imageData = null }) {
   const sender = `${currentUser.firstName} ${currentUser.lastName}`;
   const time = nowTime();
 
+  let summary = text || "Xabar";
+  if (pdfFile && pdfFile.name) {
+    summary = text ? `📄 ${pdfFile.name} — ${text}` : `📄 ${pdfFile.name}`;
+  } else if (imageData) {
+    summary = text ? `📷 ${text}` : "📷 Rasm";
+  }
+
   const chat = upsertUser(activeTargetUsername, "", true);
   chat.messages.push({
     sender,
     text,
     imageData,
+    pdfFile,
     time,
     isMe: true
   });
-  chat.lastText = imageData ? (text ? `📷 ${text}` : "📷 Rasm") : text;
+  chat.lastText = summary;
   chat.lastTime = time;
   saveChats();
   renderSidebar();
@@ -716,6 +769,7 @@ function dispatchOutgoingMessage({ text = "", imageData = null }) {
     sender,
     text,
     imageData,
+    pdfFile,
     time
   };
 
@@ -731,7 +785,7 @@ function dispatchOutgoingMessage({ text = "", imageData = null }) {
   }
 }
 
-/* IMAGE COMPRESSION & UPLOAD */
+/* IMAGE UPLOAD */
 function compressImageToDataUrl(file, maxDim = 900, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -773,13 +827,49 @@ imageFileInput.addEventListener("change", async () => {
   try {
     const dataUrl = await compressImageToDataUrl(file);
     const caption = messageInput.value.trim();
-    dispatchOutgoingMessage({ text: caption, imageData: dataUrl });
+    dispatchOutgoingMessage({ text: caption, imageData: dataUrl, pdfFile: null });
     messageInput.value = "";
   } catch (err) {
     alert(`Rasm yuborishda xato: ${err.message}`);
   } finally {
     imageFileInput.value = "";
   }
+});
+
+/* PDF UPLOAD */
+attachPdfBtn.addEventListener("click", () => {
+  pdfFileInput.click();
+});
+
+pdfFileInput.addEventListener("change", () => {
+  const file = pdfFileInput.files && pdfFileInput.files[0];
+  if (!file) return;
+  if (file.size > 6 * 1024 * 1024) {
+    alert("PDF fayl hajmi 6 MB dan oshmasligi kerak.");
+    pdfFileInput.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => {
+    alert("PDF faylni o‘qishda xato yuz berdi.");
+    pdfFileInput.value = "";
+  };
+  reader.onload = () => {
+    const caption = messageInput.value.trim();
+    dispatchOutgoingMessage({
+      text: caption,
+      imageData: null,
+      pdfFile: {
+        name: file.name,
+        size: file.size,
+        dataUrl: reader.result
+      }
+    });
+    messageInput.value = "";
+    pdfFileInput.value = "";
+  };
+  reader.readAsDataURL(file);
 });
 
 closeModalBtn.addEventListener("click", () => {
@@ -914,7 +1004,7 @@ messageForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = messageInput.value.trim();
   if (!text) return;
-  dispatchOutgoingMessage({ text, imageData: null });
+  dispatchOutgoingMessage({ text, imageData: null, pdfFile: null });
   messageInput.value = "";
 });
 

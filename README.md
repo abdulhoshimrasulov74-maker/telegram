@@ -1,5 +1,5 @@
-# Uzb Telegram (Chat + Rasm yuborish + Video chaqiruv + Ovozli qo'ng'iroq)
+# Uzb Telegram (Chat + Rasm + PDF + Video/Ovoz)
 
-1. `uzb-telegram-v6.zip` faylini ochib (Extract), ichidagi `index.html`, `style.css` va `app.js` fayllarini GitHub repository'ga yuklang va Vercel'da Deploy qiling.
-2. Kirgan zahoti chap panelda **Saqlangan xabarlar (Siz)** va barcha onlayn foydalanuvchilar darhol ko'rinadi. Yangi odam qo'shish uchun tepasidagi qidiruvga `@username` yozib **+** (yoki Enter) bosing.
-3. Pastdagi **📷 Rasm** tugmasi orqali rasm yuboring, tepadan **Video Chaqiruv** yoki **Ovozli Qo'ng'iroq** tugmasini bosing.
+1. `uzb-telegram-v7.zip` faylini ochib (Extract), ichidagi `index.html`, `style.css` va `app.js` fayllarini GitHub repository'ga yuklang va Vercel'da Deploy qiling.
+2. Kirgan zahoti foydalanuvchilar darhol ko'rinadi ("Tarmoqqa ulanmoqda..." deb to'xtatib qo'ymaydi).
+3. Pastda **📷 Rasm** va **📄 PDF** tugmalari ishlaydi, tepada esa **Video Qo'ng'iroq** va **Ovozli Qo'ng'iroq** mavjud.
