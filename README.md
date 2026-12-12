@@ -1,10 +1,5 @@
-# Uzb Telegram
+# Uzb Telegram (Username orqali topish + jonli xabar va video qo'ng'iroq)
 
-1-ga-1 shaxsiy messenger, ro'yxatdan o'tish (Ism, Familiya, Parol), shaxsiy xona havolasi (`?room=...`) va jonli kamera/ovozli qo'ng'iroqlar (WebRTC / PeerJS) loyihasi.
-
-## GitHub va Vercel'ga joylash
-
-1. ZIP arxivni chiqarib oling (`index.html`, `style.css`, `app.js`).
-2. Fayllarni GitHub repository'ga yuklang.
-3. Vercel'da yangi loyiha yarating va repository'ni `Deploy` qiling.
-4. Hosil bo'lgan `https://...vercel.app` havolasini Chrome'da oching, Ism, Familiya va Parol kiritib akkaunt yarating, **Link nusxalash** tugmasi orqali shaxsiy havolani suhbatdoshga yuboring.
+1. Fayllarni (`index.html`, `style.css`, `app.js`) GitHub repository'ga yuklang va Vercel'da Deploy qiling.
+2. Siz ham, suhbatdoshingiz ham saytni Chrome'da ochib, **Ism**, **Familiya**, **Username** va **Parol** kiritib akkaunt oching.
+3. Boshqa odamning `username`’ini yozib **Topish va Yozish** tugmasini bosing — xabarlar ikki tomonga boradi, shuningdek **Video Qo'ng'iroq** va **Ovozli Qo'ng'iroq** ishlaydi.

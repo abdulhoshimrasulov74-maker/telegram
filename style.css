@@ -48,7 +48,7 @@ html, body {
 
 .auth-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 450px;
   background: var(--bg-sidebar);
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -110,7 +110,6 @@ html, body {
 .field label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-main);
 }
 
 input {
@@ -122,7 +121,6 @@ input {
   color: var(--text-main);
   font-size: 14px;
   outline: none;
-  transition: border-color 0.2s;
 }
 
 input:focus {
@@ -133,10 +131,10 @@ button {
   border: none;
   border-radius: 10px;
   padding: 10px 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s, background-color 0.18s, opacity 0.18s;
+  transition: background-color 0.18s, transform 0.1s;
 }
 
 button:active {
@@ -159,7 +157,7 @@ button:active {
 }
 
 .btn-secondary:hover {
-  background: #344652;
+  background: #354752;
 }
 
 .btn-call {
@@ -194,7 +192,6 @@ button:active {
 .btn-full {
   width: 100%;
   padding: 12px 16px;
-  margin-top: 4px;
 }
 
 .auth-hint {
@@ -202,12 +199,13 @@ button:active {
   font-size: 12px;
   color: var(--text-muted);
   text-align: center;
+  line-height: 1.45;
 }
 
-/* MAIN APP LAYOUT */
+/* MAIN APP */
 .app-shell {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 350px 1fr;
   height: 100vh;
   overflow: hidden;
 }
@@ -227,6 +225,7 @@ button:active {
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
   background: var(--bg-panel);
+  gap: 8px;
 }
 
 .user-profile {
@@ -270,10 +269,13 @@ button:active {
 
 .user-meta span {
   font-size: 12px;
-  color: var(--text-muted);
+  color: #7dd3fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.invite-card {
+.search-box {
   margin: 12px;
   padding: 12px;
   border-radius: 12px;
@@ -281,54 +283,54 @@ button:active {
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
-.invite-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12.5px;
+.search-box label {
+  font-size: 12px;
   font-weight: 600;
+  color: var(--text-muted);
 }
 
-.pill {
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(42, 171, 238, 0.16);
-  color: #7dd3fc;
-}
-
-.pill.connected {
-  background: rgba(34, 197, 94, 0.18);
-  color: #86efac;
-}
-
-.invite-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.join-box {
+.search-row {
   display: flex;
   gap: 6px;
 }
 
-.join-box input {
-  padding: 8px 10px;
-  font-size: 12.5px;
+.search-row input {
+  padding: 9px 11px;
+  font-size: 13px;
 }
 
-.join-box button {
-  padding: 8px 10px;
+.search-row button {
+  padding: 9px 11px;
   font-size: 12.5px;
   flex-shrink: 0;
 }
 
+.my-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.status-badge {
+  font-size: 11.5px;
+  color: #86efac;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.my-link-row button {
+  padding: 6px 9px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
 .chat-list-header {
-  padding: 8px 16px;
+  padding: 6px 16px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
@@ -339,43 +341,69 @@ button:active {
 .chat-list {
   flex: 1;
   overflow-y: auto;
-  padding: 0 8px 12px;
+  padding: 0 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.chat-item {
+.empty-contacts {
+  padding: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+}
+
+.contact-item {
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(42, 171, 238, 0.12);
-  border: 1px solid rgba(42, 171, 238, 0.25);
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
 }
 
-.chat-item-info {
+.contact-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.contact-item.active {
+  background: rgba(42, 171, 238, 0.14);
+  border-color: rgba(42, 171, 238, 0.32);
+}
+
+.contact-info {
   flex: 1;
   min-width: 0;
 }
 
-.chat-item-top {
+.contact-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 6px;
 }
 
-.chat-item-top strong {
-  font-size: 14px;
+.contact-top strong {
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.chat-item-top span {
+.contact-top span {
   font-size: 11px;
   color: var(--text-muted);
 }
 
-.chat-item-info p {
-  margin: 4px 0 0;
-  font-size: 12.5px;
+.contact-info p {
+  margin: 3px 0 0;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -430,10 +458,9 @@ button:active {
 
 .call-toolbar button {
   padding: 8px 11px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
-/* CALL STAGE */
 .call-stage {
   padding: 12px 18px;
   background: var(--bg-sidebar);
@@ -444,7 +471,6 @@ button:active {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  max-height: 290px;
 }
 
 .video-card {
@@ -457,7 +483,7 @@ button:active {
 
 .video-card video {
   width: 100%;
-  height: 250px;
+  height: 230px;
   object-fit: cover;
   display: block;
 }
@@ -470,10 +496,8 @@ button:active {
   background: rgba(11, 20, 26, 0.8);
   padding: 4px 9px;
   border-radius: 7px;
-  color: var(--text-main);
 }
 
-/* MESSAGES */
 .messages-container {
   flex: 1;
   overflow-y: auto;
@@ -485,7 +509,7 @@ button:active {
 
 .system-note {
   align-self: center;
-  max-width: 560px;
+  max-width: 580px;
   text-align: center;
   font-size: 12.5px;
   line-height: 1.5;
@@ -547,7 +571,6 @@ button:active {
   padding: 0 4px;
 }
 
-/* COMPOSER */
 .composer {
   padding: 12px 18px;
   background: var(--bg-panel);
@@ -581,10 +604,9 @@ button:active {
 
   .video-grid {
     grid-template-columns: 1fr;
-    max-height: none;
   }
 
   .video-card video {
-    height: 180px;
+    height: 175px;
   }
 }

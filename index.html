@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uzb Telegram — Shaxsiy Messenger va Video Qo'ng'iroq</title>
+  <title>Uzb Telegram — Haqiqiy Messenger va Video Qo'ng'iroq</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -15,7 +15,7 @@
         <div class="brand-icon">UT</div>
         <div>
           <h1>Uzb Telegram</h1>
-          <p>Shaxsiy 1-ga-1 messenger, chat va jonli kamera qo‘ng‘iroqlari</p>
+          <p>Akkaunt oching, foydalanuvchini toping va jonli yozishingiz yoki qo‘ng‘iroq qiling</p>
         </div>
       </div>
 
@@ -32,18 +32,18 @@
         </div>
 
         <div class="field">
+          <label for="usernameInput">Username (topish uchun)</label>
+          <input id="usernameInput" type="text" placeholder="Masalan: jasur_uz (lotin harf va raqam)" required />
+        </div>
+
+        <div class="field">
           <label for="passwordInput">Parol</label>
           <input id="passwordInput" type="password" placeholder="Kamida 4 belgi" minlength="4" required />
         </div>
 
-        <div class="field">
-          <label for="roomCodeInput">Shaxsiy xona kodi (ixtiyoriy)</label>
-          <input id="roomCodeInput" type="text" placeholder="Masalan: jasur-shaxsiy-1" />
-        </div>
-
-        <button type="submit" class="btn-primary btn-full">Ro‘yxatdan o‘tish va Akkauntga kirish</button>
+        <button type="submit" class="btn-primary btn-full">Akkaunt yaratish va Kirish</button>
       </form>
-      <p class="auth-hint">Ma’lumotlar brauzeringizda saqlanadi va shaxsiy xona havolasi yaratiladi.</p>
+      <p class="auth-hint">Suhbatdoshingiz ham shu saytda username bilan akkaunt ochsa, uni qidirib topasiz va xabaringiz unga boradi.</p>
     </div>
   </section>
 
@@ -53,41 +53,32 @@
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="user-profile">
-          <div id="userAvatar" class="avatar">U</div>
+          <div id="userAvatar" class="avatar">UT</div>
           <div class="user-meta">
             <strong id="userFullName">Foydalanuvchi</strong>
-            <span id="userStatus">Online • Uzb Telegram</span>
+            <span id="userHandleLine">@username • Uzb Telegram</span>
           </div>
         </div>
-        <button id="logoutBtn" type="button" class="btn-ghost" title="Chiqish">Chiqish</button>
+        <button id="logoutBtn" type="button" class="btn-ghost">Chiqish</button>
       </div>
 
-      <div class="invite-card">
-        <div class="invite-header">
-          <span>Shaxsiy 1-ga-1 Havola</span>
-          <span id="peerStatusPill" class="pill">Tayyor</span>
+      <!-- SEARCH BY USERNAME -->
+      <div class="search-box">
+        <label for="searchUsernameInput">Username orqali topish (1-ga-1)</label>
+        <div class="search-row">
+          <input id="searchUsernameInput" type="text" placeholder="Masalan: ali_2026" />
+          <button id="findUserBtn" type="button" class="btn-primary">Topish va Yozish</button>
         </div>
-        <div class="invite-actions">
-          <button id="createHostBtn" type="button" class="btn-primary">Xona ochish</button>
-          <button id="copyInviteBtn" type="button" class="btn-secondary">Link nusxalash</button>
-        </div>
-        <div class="join-box">
-          <input id="joinRoomInput" type="text" placeholder="Suhbatdosh xona kodini kiriting..." />
-          <button id="joinRoomBtn" type="button" class="btn-secondary">Ulanish</button>
+        <div class="my-link-row">
+          <span id="myConnectionStatus" class="status-badge">Online tayyorlanmoqda...</span>
+          <button id="copyProfileLinkBtn" type="button" class="btn-secondary">Link nusxalash</button>
         </div>
       </div>
 
-      <div class="chat-list-header">Suhbatlar (1-ga-1)</div>
-      <div class="chat-list">
-        <div class="chat-item active" id="activeChatItem">
-          <div class="avatar small" id="partnerAvatar">S</div>
-          <div class="chat-item-info">
-            <div class="chat-item-top">
-              <strong id="partnerNameLabel">Shaxsiy Suhbatdosh</strong>
-              <span id="lastMsgTime">--:--</span>
-            </div>
-            <p id="lastMsgPreview">Havolani yuboring yoki xonaga ulaning</p>
-          </div>
+      <div class="chat-list-header">Suhbatlar</div>
+      <div id="contactsList" class="chat-list">
+        <div class="empty-contacts" id="emptyContactsHint">
+          Hali suhbatdosh tanlanmagan. Yuqorida boshqa odamning <strong>username</strong>’ini yozib <strong>Topish va Yozish</strong> tugmasini bosing.
         </div>
       </div>
     </aside>
@@ -96,10 +87,10 @@
     <main class="main-panel">
       <header class="chat-header">
         <div class="chat-header-left">
-          <div class="avatar small" id="headerPartnerAvatar">S</div>
+          <div class="avatar small" id="headerPartnerAvatar">?</div>
           <div>
-            <strong id="headerPartnerName">1-ga-1 Shaxsiy Chat</strong>
-            <span id="connectionInfo">Xona tanlanmagan</span>
+            <strong id="headerPartnerName">Suhbatdosh tanlanmagan</strong>
+            <span id="headerPartnerStatus">Username orqali odamni toping</span>
           </div>
         </div>
 
@@ -112,16 +103,16 @@
         </div>
       </header>
 
-      <!-- VIDEO / AUDIO CALL STAGE -->
+      <!-- CALL STAGE -->
       <section id="callStage" class="call-stage hidden">
         <div class="video-grid">
           <div class="video-card">
             <video id="remoteVideo" autoplay playsinline></video>
-            <span class="video-tag">Suhbatdosh (Kamera / Ovoz)</span>
+            <span class="video-tag">Suhbatdosh</span>
           </div>
           <div class="video-card">
             <video id="localVideo" autoplay playsinline muted></video>
-            <span class="video-tag">Siz (Kamera / Ovoz)</span>
+            <span class="video-tag">Siz</span>
           </div>
         </div>
       </section>
@@ -129,11 +120,11 @@
       <!-- MESSAGES -->
       <div id="messagesContainer" class="messages-container">
         <div class="system-note">
-          <strong>Uzb Telegram</strong>ga xush kelibsiz! Shaxsiy xona ochib, linkni yuboring — suhbatdoshingiz Chrome’da kirib siz bilan yozisha va kamera/ovoz orqali gaplasha oladi.
+          <strong>Uzb Telegram</strong>ga xush kelibsiz! Ikkalangiz ham saytda akkaunt oching: siz uning <strong>username</strong>’ini yozib topasiz, yozgan xabaringiz uning ekraniga boradi, u javob yozsa sizga keladi, hamda kamera/ovoz qo‘ng‘irog‘i qila olasiz.
         </div>
       </div>
 
-      <!-- MESSAGE COMPOSER -->
+      <!-- COMPOSER -->
       <form id="messageForm" class="composer">
         <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" required />
         <button type="submit" class="btn-primary">Yuborish</button>
