@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uzb Telegram — Haqiqiy Messenger va Video Qo'ng'iroq</title>
+  <title>Uzb Telegram — Shisha Effektli Messenger va Video Qo'ng'iroq</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <!-- AUTH SCREEN -->
   <section id="authScreen" class="auth-screen">
-    <div class="auth-card">
+    <div class="auth-card glass">
       <div class="brand-badge">
         <div class="brand-icon">UT</div>
         <div>
           <h1>Uzb Telegram</h1>
-          <p>Akkaunt oching, foydalanuvchini toping va jonli yozishingiz yoki qo‘ng‘iroq qiling</p>
+          <p>Shisha effektli (Glassmorphism) messenger, barcha foydalanuvchilar ro‘yxati va jonli video qo‘ng‘iroq</p>
         </div>
       </div>
 
@@ -32,8 +32,8 @@
         </div>
 
         <div class="field">
-          <label for="usernameInput">Username (topish uchun)</label>
-          <input id="usernameInput" type="text" placeholder="Masalan: jasur_uz (lotin harf va raqam)" required />
+          <label for="usernameInput">Username</label>
+          <input id="usernameInput" type="text" placeholder="Masalan: jasur_uz" required />
         </div>
 
         <div class="field">
@@ -43,54 +43,46 @@
 
         <button type="submit" class="btn-primary btn-full">Akkaunt yaratish va Kirish</button>
       </form>
-      <p class="auth-hint">Suhbatdoshingiz ham shu saytda username bilan akkaunt ochsa, uni qidirib topasiz va xabaringiz unga boradi.</p>
+      <p class="auth-hint">Kirganingizda boshqa onlayn foydalanuvchilar ro‘yxatida ko‘rinasiz — qidirish shart emas, shunchaki bosing va yozishingiz mumkin.</p>
     </div>
   </section>
 
   <!-- MAIN MESSENGER APP -->
   <div id="appShell" class="app-shell hidden">
     <!-- LEFT SIDEBAR -->
-    <aside class="sidebar">
+    <aside class="sidebar glass">
       <div class="sidebar-top">
         <div class="user-profile">
           <div id="userAvatar" class="avatar">UT</div>
           <div class="user-meta">
             <strong id="userFullName">Foydalanuvchi</strong>
-            <span id="userHandleLine">@username • Uzb Telegram</span>
+            <span id="userHandleLine">@username • Online</span>
           </div>
         </div>
         <button id="logoutBtn" type="button" class="btn-ghost">Chiqish</button>
       </div>
 
-      <!-- SEARCH BY USERNAME -->
-      <div class="search-box">
-        <label for="searchUsernameInput">Username orqali topish (1-ga-1)</label>
-        <div class="search-row">
-          <input id="searchUsernameInput" type="text" placeholder="Masalan: ali_2026" />
-          <button id="findUserBtn" type="button" class="btn-primary">Topish va Yozish</button>
-        </div>
-        <div class="my-link-row">
-          <span id="myConnectionStatus" class="status-badge">Online tayyorlanmoqda...</span>
-          <button id="copyProfileLinkBtn" type="button" class="btn-secondary">Link nusxalash</button>
-        </div>
+      <div class="presence-bar">
+        <span id="lobbyStatusPill" class="pill">Tarmoqqa ulanmoqda...</span>
+        <button id="refreshLobbyBtn" type="button" class="btn-secondary btn-sm">Yangilash</button>
       </div>
 
-      <div class="chat-list-header">Suhbatlar</div>
+      <div class="chat-list-header">Barcha Akkaunt Ochganlar (Onlayn)</div>
       <div id="contactsList" class="chat-list">
         <div class="empty-contacts" id="emptyContactsHint">
-          Hali suhbatdosh tanlanmagan. Yuqorida boshqa odamning <strong>username</strong>’ini yozib <strong>Topish va Yozish</strong> tugmasini bosing.
+          Hozircha boshqa foydalanuvchilar kutilmoqda. Boshqa odam ham saytga kirib akkaunt ochsa, shu yerda darhol ko‘rinadi.
         </div>
       </div>
     </aside>
 
     <!-- RIGHT MAIN PANEL -->
     <main class="main-panel">
-      <header class="chat-header">
+      <header class="chat-header glass">
         <div class="chat-header-left">
           <div class="avatar small" id="headerPartnerAvatar">?</div>
           <div>
-            <strong id="headerPartnerName">Suhbatdosh tanlanmagan</strong>
-            <span id="headerPartnerStatus">Username orqali odamni toping</span>
+            <strong id="headerPartnerName">Suhbatdosh tanlang</strong>
+            <span id="headerPartnerStatus">Chap ro‘yxatdan foydalanuvchini bosing</span>
           </div>
         </div>
 
@@ -104,28 +96,28 @@
       </header>
 
       <!-- CALL STAGE -->
-      <section id="callStage" class="call-stage hidden">
+      <section id="callStage" class="call-stage glass hidden">
         <div class="video-grid">
           <div class="video-card">
             <video id="remoteVideo" autoplay playsinline></video>
-            <span class="video-tag">Suhbatdosh</span>
+            <span class="video-tag">Suhbatdosh kamerasi</span>
           </div>
           <div class="video-card">
             <video id="localVideo" autoplay playsinline muted></video>
-            <span class="video-tag">Siz</span>
+            <span class="video-tag">Sizning kamerangiz</span>
           </div>
         </div>
       </section>
 
       <!-- MESSAGES -->
       <div id="messagesContainer" class="messages-container">
-        <div class="system-note">
-          <strong>Uzb Telegram</strong>ga xush kelibsiz! Ikkalangiz ham saytda akkaunt oching: siz uning <strong>username</strong>’ini yozib topasiz, yozgan xabaringiz uning ekraniga boradi, u javob yozsa sizga keladi, hamda kamera/ovoz qo‘ng‘irog‘i qila olasiz.
+        <div class="system-note glass">
+          <strong>Uzb Telegram</strong> shisha dizaynida! Chap tomonda akkaunt ochgan odamlar avtomatik chiqadi — ustiga bosib darhol yozishingiz yoki kamera/ovoz qo‘ng‘irog‘i qilishingiz mumkin.
         </div>
       </div>
 
-      <!-- COMPOSER -->
-      <form id="messageForm" class="composer">
+      <!-- MESSAGE COMPOSER -->
+      <form id="messageForm" class="composer glass">
         <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" required />
         <button type="submit" class="btn-primary">Yuborish</button>
       </form>

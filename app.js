@@ -1,5 +1,7 @@
-const ACCOUNT_KEY = "uzb_telegram_user_v2";
-const PEER_PREFIX = "uzbtg_v2_";
+const ACCOUNT_KEY = "uzb_telegram_user_v3";
+const PEER_PREFIX = "uzbtg_v3_";
+const LOBBY_PREFIX = "uzbtg_lobby_slot_";
+const LOBBY_SLOTS = 24;
 
 const authScreen = document.getElementById("authScreen");
 const authForm = document.getElementById("authForm");
@@ -14,11 +16,8 @@ const userFullName = document.getElementById("userFullName");
 const userHandleLine = document.getElementById("userHandleLine");
 const logoutBtn = document.getElementById("logoutBtn");
 
-const searchUsernameInput = document.getElementById("searchUsernameInput");
-const findUserBtn = document.getElementById("findUserBtn");
-const myConnectionStatus = document.getElementById("myConnectionStatus");
-const copyProfileLinkBtn = document.getElementById("copyProfileLinkBtn");
-
+const lobbyStatusPill = document.getElementById("lobbyStatusPill");
+const refreshLobbyBtn = document.getElementById("refreshLobbyBtn");
 const contactsList = document.getElementById("contactsList");
 const emptyContactsHint = document.getElementById("emptyContactsHint");
 
@@ -42,11 +41,13 @@ const messageInput = document.getElementById("messageInput");
 
 let currentUser = null;
 let peer = null;
+let lobbyPeer = null;
+let lobbyConnections = new Map(); // peerId -> conn
 let activeTargetUsername = null;
 let localStream = null;
 let activeCall = null;
 
-// Map<username, { username, fullName, conn, messages: [], lastText, lastTime }>
+// Map<username, { username, fullName, online, conn, messages: [], lastText, lastTime }>
 const chats = new Map();
 
 function normalizeUsername(raw) {
@@ -78,23 +79,36 @@ function initialsFromName(name) {
   return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "UT";
 }
 
-function ensureChatEntry(username, fullName = "") {
-  const cleanUser = normalizeUsername(username);
-  if (!cleanUser) return null;
+function getMyProfilePayload() {
+  return {
+    type: "presence",
+    username: currentUser.username,
+    firstName: currentUser.firstName,
+    lastName: currentUser.lastName,
+    fullName: `${currentUser.firstName} ${currentUser.lastName}`
+  };
+}
 
-  if (!chats.has(cleanUser)) {
-    chats.set(cleanUser, {
-      username: cleanUser,
-      fullName: fullName || `@${cleanUser}`,
+function upsertDirectoryUser({ username, fullName, online = true }) {
+  const clean = normalizeUsername(username);
+  if (!clean || (currentUser && clean === currentUser.username)) return null;
+
+  if (!chats.has(clean)) {
+    chats.set(clean, {
+      username: clean,
+      fullName: fullName || `@${clean}`,
+      online,
       conn: null,
       messages: [],
-      lastText: "Suhbat boshlashga tayyor",
+      lastText: online ? "Onlayn • Yozish uchun bosing" : "Aloqa kutilmoqda",
       lastTime: nowTime()
     });
-  } else if (fullName) {
-    chats.get(cleanUser).fullName = fullName;
+  } else {
+    const entry = chats.get(clean);
+    if (fullName) entry.fullName = fullName;
+    entry.online = online;
   }
-  return chats.get(cleanUser);
+  return chats.get(clean);
 }
 
 function renderContactsSidebar() {
@@ -126,7 +140,8 @@ function renderContactsSidebar() {
     timeEl.textContent = chat.lastTime || "";
 
     const previewEl = document.createElement("p");
-    previewEl.textContent = `@${uname} • ${chat.lastText}`;
+    const statusDot = chat.online ? "🟢 Onlayn" : "⚪ Kutilmoqda";
+    previewEl.textContent = `@${uname} • ${statusDot} • ${chat.lastText}`;
 
     top.appendChild(nameEl);
     top.appendChild(timeEl);
@@ -144,9 +159,9 @@ function renderActiveMessages() {
 
   if (!activeTargetUsername) {
     const note = document.createElement("div");
-    note.className = "system-note";
+    note.className = "system-note glass";
     note.innerHTML =
-      "Suhbat boshlash uchun chap tomondan boshqa odamning <strong>username</strong>’ini yozib <strong>Topish va Yozish</strong> tugmasini bosing (masalan: <code>ali_uz</code>).";
+      "Chap tomondagi <strong>Barcha Akkaunt Ochganlar</strong> ro‘yxatidan biror kishini bosing — qidirish shart emas, darhol yozishishingiz yoki qo‘ng‘iroq qilishingiz mumkin.";
     messagesContainer.appendChild(note);
     return;
   }
@@ -154,8 +169,8 @@ function renderActiveMessages() {
   const chat = chats.get(activeTargetUsername);
   if (!chat || chat.messages.length === 0) {
     const note = document.createElement("div");
-    note.className = "system-note";
-    note.textContent = `@${activeTargetUsername} bilan yangi suhbat. Pastga xabar yozib yuboring!`;
+    note.className = "system-note glass";
+    note.textContent = `${chat?.fullName || "@" + activeTargetUsername} bilan suhbat oynasi ochildi. Pastga xabar yozib yuboring!`;
     messagesContainer.appendChild(note);
     return;
   }
@@ -188,33 +203,34 @@ function renderActiveMessages() {
 function updateChatHeader() {
   if (!activeTargetUsername || !chats.has(activeTargetUsername)) {
     headerPartnerAvatar.textContent = "?";
-    headerPartnerName.textContent = "Suhbatdosh tanlanmagan";
-    headerPartnerStatus.textContent = "Username orqali odamni toping";
+    headerPartnerName.textContent = "Suhbatdosh tanlang";
+    headerPartnerStatus.textContent = "Chap ro‘yxatdan foydalanuvchini bosing";
     return;
   }
 
   const chat = chats.get(activeTargetUsername);
-  const isOnlineConn = Boolean(chat.conn && chat.conn.open);
+  const directOpen = Boolean(chat.conn && chat.conn.open);
   headerPartnerAvatar.textContent = initialsFromName(chat.fullName);
   headerPartnerName.textContent = chat.fullName;
-  headerPartnerStatus.textContent = isOnlineConn
+  headerPartnerStatus.textContent = directOpen
     ? `@${chat.username} • Aloqa ulangan (xabarlar darhol boradi)`
-    : `@${chat.username} • Ulanish kutilmoqda (foydalanuvchi saytda ochiq bo‘lishi kerak)`;
+    : `@${chat.username} • Ulanishga tayyor`;
 }
 
 function selectChat(username) {
   const clean = normalizeUsername(username);
   if (!clean) return;
   activeTargetUsername = clean;
-  ensureChatEntry(clean);
+  upsertDirectoryUser({ username: clean, online: true });
   renderContactsSidebar();
   updateChatHeader();
   renderActiveMessages();
+  ensureDirectDataConnection(clean);
 }
 
 function pushMessageToChat(username, { sender, text, time, isMe, fullName }) {
   const clean = normalizeUsername(username);
-  const chat = ensureChatEntry(clean, fullName);
+  const chat = upsertDirectoryUser({ username: clean, fullName, online: true });
   if (!chat) return;
 
   const msgTime = time || nowTime();
@@ -228,19 +244,15 @@ function pushMessageToChat(username, { sender, text, time, isMe, fullName }) {
   }
 }
 
-function bindDataConnection(conn, knownUsername = null) {
+function bindDirectConnection(conn, knownUsername = null) {
   const remoteUser = normalizeUsername(knownUsername || fromPeerId(conn.peer));
-  if (!remoteUser) return;
+  if (!remoteUser || (currentUser && remoteUser === currentUser.username)) return;
 
-  const chat = ensureChatEntry(remoteUser);
+  const chat = upsertDirectoryUser({ username: remoteUser, online: true });
   chat.conn = conn;
 
   conn.on("open", () => {
-    conn.send({
-      type: "profile",
-      username: currentUser.username,
-      fullName: `${currentUser.firstName} ${currentUser.lastName}`
-    });
+    conn.send(getMyProfilePayload());
     if (activeTargetUsername === remoteUser) {
       updateChatHeader();
     }
@@ -249,13 +261,18 @@ function bindDataConnection(conn, knownUsername = null) {
 
   conn.on("data", (data) => {
     if (!data) return;
-    if (data.type === "profile") {
-      ensureChatEntry(remoteUser, data.fullName || `@${remoteUser}`);
+    if (data.type === "presence" || data.type === "profile") {
+      upsertDirectoryUser({
+        username: remoteUser,
+        fullName: data.fullName || `@${remoteUser}`,
+        online: true
+      });
       if (!activeTargetUsername) {
         activeTargetUsername = remoteUser;
       }
       renderContactsSidebar();
       updateChatHeader();
+      renderActiveMessages();
     } else if (data.type === "chat") {
       if (!activeTargetUsername) {
         activeTargetUsername = remoteUser;
@@ -267,9 +284,7 @@ function bindDataConnection(conn, knownUsername = null) {
         isMe: false,
         fullName: data.sender
       });
-      if (activeTargetUsername === remoteUser) {
-        updateChatHeader();
-      }
+      updateChatHeader();
     }
   });
 
@@ -284,36 +299,134 @@ function bindDataConnection(conn, knownUsername = null) {
   });
 }
 
-function connectToUsername(targetUsername, openImmediately = true) {
+function ensureDirectDataConnection(targetUsername) {
   const cleanTarget = normalizeUsername(targetUsername);
-  if (!cleanTarget) return;
+  if (!cleanTarget || !peer || peer.disconnected) return null;
 
-  if (currentUser && cleanTarget === currentUser.username) {
-    alert("O‘zingizning username’ingizga emas, boshqa odamning username’ini kiriting.");
+  const existing = chats.get(cleanTarget)?.conn;
+  if (existing && existing.open) return existing;
+
+  const conn = peer.connect(toPeerId(cleanTarget), { reliable: true });
+  bindDirectConnection(conn, cleanTarget);
+  return conn;
+}
+
+/* LOBBY / AUTOMATIC DISCOVERY OF ALL ONLINE USERS */
+function announceToLobbySlots() {
+  if (!lobbyPeer || lobbyPeer.disconnected || !currentUser) return;
+
+  for (let i = 0; i < LOBBY_SLOTS; i++) {
+    const slotId = `${LOBBY_PREFIX}${i}`;
+    if (slotId === lobbyPeer.id) continue;
+    if (lobbyConnections.has(slotId) && lobbyConnections.get(slotId).open) continue;
+
+    const conn = lobbyPeer.connect(slotId, { reliable: true });
+    conn.on("open", () => {
+      lobbyConnections.set(slotId, conn);
+      conn.send(getMyProfilePayload());
+    });
+    conn.on("data", (msg) => {
+      if (msg && msg.type === "presence" && msg.username && msg.username !== currentUser.username) {
+        upsertDirectoryUser({
+          username: msg.username,
+          fullName: msg.fullName,
+          online: true
+        });
+        renderContactsSidebar();
+      }
+    });
+    conn.on("close", () => {
+      lobbyConnections.delete(slotId);
+    });
+    conn.on("error", () => {
+      lobbyConnections.delete(slotId);
+    });
+  }
+}
+
+function initLobbyPeer(slotIndex = 0) {
+  if (lobbyPeer) {
+    lobbyPeer.destroy();
+    lobbyPeer = null;
+  }
+  lobbyConnections.clear();
+
+  if (slotIndex >= LOBBY_SLOTS) {
+    lobbyStatusPill.textContent = "Onlayn (Asosiy kanal)";
+    lobbyStatusPill.classList.add("online");
     return;
   }
 
-  ensureChatEntry(cleanTarget);
-  if (openImmediately) {
-    activeTargetUsername = cleanTarget;
-  }
-  renderContactsSidebar();
-  updateChatHeader();
-  renderActiveMessages();
+  const slotId = `${LOBBY_PREFIX}${slotIndex}`;
+  lobbyPeer = new Peer(slotId);
 
-  if (!peer || peer.disconnected) return;
+  lobbyPeer.on("open", () => {
+    lobbyStatusPill.textContent = "Onlayn • Barcha foydalanuvchilar ko‘rinadi";
+    lobbyStatusPill.classList.add("online");
+    announceToLobbySlots();
+  });
 
-  const existing = chats.get(cleanTarget)?.conn;
-  if (existing && existing.open) return;
+  lobbyPeer.on("connection", (conn) => {
+    conn.on("open", () => {
+      conn.send(getMyProfilePayload());
+    });
+    conn.on("data", (msg) => {
+      if (msg && msg.type === "presence" && msg.username && msg.username !== currentUser.username) {
+        upsertDirectoryUser({
+          username: msg.username,
+          fullName: msg.fullName,
+          online: true
+        });
+        renderContactsSidebar();
+      }
+    });
+  });
 
-  const conn = peer.connect(toPeerId(cleanTarget), { reliable: true });
-  bindDataConnection(conn, cleanTarget);
+  lobbyPeer.on("error", (err) => {
+    if (err.type === "unavailable-id") {
+      initLobbyPeer(slotIndex + 1);
+    } else {
+      lobbyStatusPill.textContent = "Tarmoq ulanmoqda...";
+      lobbyStatusPill.classList.remove("online");
+    }
+  });
 }
 
-async function startMedia({ video = true, audio = true }) {
-  stopMedia();
-  localStream = await navigator.mediaDevices.getUserMedia({ video, audio });
+/* CAMERA & MICROPHONE WEBRTC CALLS */
+async function startCameraAndMic({ video = true, audio = true }) {
+  stopCameraAndMic();
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("Brauzerda kamera/mikrofon API qo‘llab-quvvatlanmaydi (HTTPS yoki localhost kerak).");
+  }
+
+  const constraints = video
+    ? {
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true
+        }
+      }
+    : {
+        video: false,
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true
+        }
+      };
+
+  localStream = await navigator.mediaDevices.getUserMedia(constraints);
   localVideo.srcObject = localStream;
+  localVideo.muted = true;
+  try {
+    await localVideo.play();
+  } catch (_) {}
+
   callStage.classList.remove("hidden");
 
   const vTrack = localStream.getVideoTracks()[0];
@@ -324,9 +437,9 @@ async function startMedia({ video = true, audio = true }) {
   return localStream;
 }
 
-function stopMedia() {
+function stopCameraAndMic() {
   if (localStream) {
-    localStream.getTracks().forEach((t) => t.stop());
+    localStream.getTracks().forEach((track) => track.stop());
     localStream = null;
   }
   localVideo.srcObject = null;
@@ -337,52 +450,57 @@ function endCall() {
     activeCall.close();
     activeCall = null;
   }
-  stopMedia();
+  stopCameraAndMic();
   remoteVideo.srcObject = null;
   callStage.classList.add("hidden");
 }
 
-function attachCall(call) {
+function attachCallEvents(call) {
+  if (activeCall && activeCall !== call) {
+    activeCall.close();
+  }
   activeCall = call;
   callStage.classList.remove("hidden");
 
-  call.on("stream", (stream) => {
-    remoteVideo.srcObject = stream;
+  call.on("stream", async (remoteStream) => {
+    remoteVideo.srcObject = remoteStream;
+    remoteVideo.playsInline = true;
+    remoteVideo.autoplay = true;
+    try {
+      await remoteVideo.play();
+    } catch (_) {}
   });
 
   call.on("close", () => {
     remoteVideo.srcObject = null;
     callStage.classList.add("hidden");
   });
+
+  call.on("error", (err) => {
+    alert(`Video/ovoz oqimi xatosi: ${err.message}`);
+  });
 }
 
-function initPeerForUser(user) {
+function initUserPeer(user) {
   if (peer) {
     peer.destroy();
     peer = null;
   }
 
-  const myPeerId = toPeerId(user.username);
-  myConnectionStatus.textContent = `@${user.username} ulanmoqda...`;
-
-  peer = new Peer(myPeerId);
+  peer = new Peer(toPeerId(user.username));
 
   peer.on("open", () => {
-    myConnectionStatus.textContent = `Online: @${user.username}`;
-    const urlUser = normalizeUsername(new URLSearchParams(window.location.search).get("u") || "");
-    if (urlUser && urlUser !== user.username) {
-      connectToUsername(urlUser, true);
-    }
+    initLobbyPeer(0);
   });
 
   peer.on("connection", (conn) => {
     const senderUser = fromPeerId(conn.peer);
     if (senderUser) {
-      ensureChatEntry(senderUser, `@${senderUser}`);
+      upsertDirectoryUser({ username: senderUser, fullName: `@${senderUser}`, online: true });
       if (!activeTargetUsername) {
         activeTargetUsername = senderUser;
       }
-      bindDataConnection(conn, senderUser);
+      bindDirectConnection(conn, senderUser);
       renderContactsSidebar();
       updateChatHeader();
       renderActiveMessages();
@@ -393,26 +511,27 @@ function initPeerForUser(user) {
     const callerUser = fromPeerId(call.peer);
     if (callerUser) {
       activeTargetUsername = callerUser;
-      ensureChatEntry(callerUser, `@${callerUser}`);
+      upsertDirectoryUser({ username: callerUser, fullName: `@${callerUser}`, online: true });
       updateChatHeader();
+      renderContactsSidebar();
     }
+
+    const wantsVideo = call.metadata && typeof call.metadata.withVideo === "boolean"
+      ? call.metadata.withVideo
+      : true;
+
     try {
-      const withVideo = Boolean(call.metadata && call.metadata.withVideo);
-      const stream = await startMedia({ video: withVideo, audio: true });
+      const stream = await startCameraAndMic({ video: wantsVideo, audio: true });
       call.answer(stream);
-      attachCall(call);
+      attachCallEvents(call);
     } catch (err) {
-      alert(`Kamera/mikrofon ruxsati berilmadi: ${err.message}`);
+      alert(`Kiruvchi qo‘ng‘iroqda kamera/mikrofon ochilmadi: ${err.message}`);
     }
   });
 
   peer.on("error", (err) => {
     if (err.type === "unavailable-id") {
-      myConnectionStatus.textContent = `@${user.username} boshqa oynada aktiv`;
-    } else if (err.type === "peer-unavailable") {
-      updateChatHeader();
-    } else {
-      myConnectionStatus.textContent = `Tarmoq: ${err.type}`;
+      alert(`@${user.username} hozir boshqa oynada ochiq. Boshqa username kiriting.`);
     }
   });
 }
@@ -421,7 +540,7 @@ function enterApp(user) {
   currentUser = user;
   const fullName = `${user.firstName} ${user.lastName}`;
   userFullName.textContent = fullName;
-  userHandleLine.textContent = `@${user.username} • Uzb Telegram`;
+  userHandleLine.textContent = `@${user.username} • Online`;
   userAvatar.textContent = initialsFromName(fullName);
 
   authScreen.classList.add("hidden");
@@ -430,7 +549,11 @@ function enterApp(user) {
   renderContactsSidebar();
   updateChatHeader();
   renderActiveMessages();
-  initPeerForUser(user);
+  initUserPeer(user);
+
+  setInterval(() => {
+    announceToLobbySlots();
+  }, 5000);
 }
 
 authForm.addEventListener("submit", (e) => {
@@ -441,19 +564,19 @@ authForm.addEventListener("submit", (e) => {
   const password = passwordInput.value;
 
   if (!firstName || !lastName || !cleanUser || password.length < 4) {
-    alert("Ism, familiya, to‘g‘ri username va kamida 4 belgili parol kiriting.");
+    alert("Ism, familiya, username va kamida 4 belgili parol kiriting.");
     return;
   }
 
-  const userObj = {
+  const userData = {
     firstName,
     lastName,
     username: cleanUser,
     password
   };
 
-  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(userObj));
-  enterApp(userObj);
+  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(userData));
+  enterApp(userData);
 });
 
 logoutBtn.addEventListener("click", () => {
@@ -462,6 +585,11 @@ logoutBtn.addEventListener("click", () => {
     peer.destroy();
     peer = null;
   }
+  if (lobbyPeer) {
+    lobbyPeer.destroy();
+    lobbyPeer = null;
+  }
+  lobbyConnections.clear();
   chats.clear();
   activeTargetUsername = null;
   localStorage.removeItem(ACCOUNT_KEY);
@@ -470,61 +598,44 @@ logoutBtn.addEventListener("click", () => {
   authScreen.classList.remove("hidden");
 });
 
-findUserBtn.addEventListener("click", () => {
-  const target = normalizeUsername(searchUsernameInput.value);
-  if (!target) {
-    alert("Qidirish uchun username kiriting.");
-    return;
-  }
-  searchUsernameInput.value = target;
-  connectToUsername(target, true);
+refreshLobbyBtn.addEventListener("click", () => {
+  announceToLobbySlots();
+  renderContactsSidebar();
 });
 
-copyProfileLinkBtn.addEventListener("click", async () => {
-  if (!currentUser) return;
-  const shareUrl = new URL(window.location.href);
-  shareUrl.searchParams.set("u", currentUser.username);
-  try {
-    await navigator.clipboard.writeText(shareUrl.toString());
-    alert(`Sizning shaxsiy havolangiz nusxalandi: ${shareUrl.toString()}`);
-  } catch {
-    alert(`Havola: ${shareUrl.toString()}`);
-  }
-});
-
-async function makeCall(withVideo) {
+async function startOutgoingCall(withVideo) {
   if (!activeTargetUsername || !peer) {
-    alert("Avval suhbatdoshni username orqali toping.");
+    alert("Avval chap ro‘yxatdan suhbatdoshni tanlang.");
     return;
   }
   try {
-    const stream = await startMedia({ video: withVideo, audio: true });
+    const stream = await startCameraAndMic({ video: withVideo, audio: true });
     const call = peer.call(toPeerId(activeTargetUsername), stream, {
       metadata: { withVideo }
     });
-    attachCall(call);
+    attachCallEvents(call);
   } catch (err) {
-    alert(`Qo‘ng‘iroq xatosi: ${err.message}`);
+    alert(`Kamera/mikrofon ishga tushmadi: ${err.message}. Chrome sozlamalarida kamera va mikrofonga ruxsat bering.`);
   }
 }
 
-startVideoCallBtn.addEventListener("click", () => makeCall(true));
-startAudioCallBtn.addEventListener("click", () => makeCall(false));
+startVideoCallBtn.addEventListener("click", () => startOutgoingCall(true));
+startAudioCallBtn.addEventListener("click", () => startOutgoingCall(false));
 
 toggleCamBtn.addEventListener("click", () => {
   if (!localStream) return;
-  const t = localStream.getVideoTracks()[0];
-  if (!t) return;
-  t.enabled = !t.enabled;
-  toggleCamBtn.textContent = t.enabled ? "Kamera: Yoniq" : "Kamera: O‘chiq";
+  const track = localStream.getVideoTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  toggleCamBtn.textContent = track.enabled ? "Kamera: Yoniq" : "Kamera: O‘chiq";
 });
 
 toggleMicBtn.addEventListener("click", () => {
   if (!localStream) return;
-  const t = localStream.getAudioTracks()[0];
-  if (!t) return;
-  t.enabled = !t.enabled;
-  toggleMicBtn.textContent = t.enabled ? "Mikrofon: Yoniq" : "Mikrofon: O‘chiq";
+  const track = localStream.getAudioTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  toggleMicBtn.textContent = track.enabled ? "Mikrofon: Yoniq" : "Mikrofon: O‘chiq";
 });
 
 endCallBtn.addEventListener("click", () => endCall());
@@ -534,7 +645,7 @@ messageForm.addEventListener("submit", (e) => {
   if (!currentUser) return;
 
   if (!activeTargetUsername) {
-    alert("Avval chap tomondan suhbatdosh username’ini yozib toping.");
+    alert("Avval chap tomondan suhbatdoshni bosing.");
     return;
   }
 
@@ -552,38 +663,31 @@ messageForm.addEventListener("submit", (e) => {
     fullName: `@${activeTargetUsername}`
   });
 
-  const chat = chats.get(activeTargetUsername);
-  if (chat && chat.conn && chat.conn.open) {
-    chat.conn.send({
-      type: "chat",
-      sender,
-      username: currentUser.username,
-      text,
-      time
+  const conn = ensureDirectDataConnection(activeTargetUsername);
+  const payload = {
+    type: "chat",
+    sender,
+    username: currentUser.username,
+    text,
+    time
+  };
+
+  if (conn && conn.open) {
+    conn.send(payload);
+  } else if (conn) {
+    conn.once("open", () => {
+      conn.send(payload);
+      updateChatHeader();
     });
-  } else {
-    connectToUsername(activeTargetUsername, true);
-    setTimeout(() => {
-      const retryChat = chats.get(activeTargetUsername);
-      if (retryChat && retryChat.conn && retryChat.conn.open) {
-        retryChat.conn.send({
-          type: "chat",
-          sender,
-          username: currentUser.username,
-          text,
-          time
-        });
-      }
-    }, 900);
   }
 
   messageInput.value = "";
 });
 
-const savedUserRaw = localStorage.getItem(ACCOUNT_KEY);
-if (savedUserRaw) {
+const savedRaw = localStorage.getItem(ACCOUNT_KEY);
+if (savedRaw) {
   try {
-    const parsed = JSON.parse(savedUserRaw);
+    const parsed = JSON.parse(savedRaw);
     if (parsed && parsed.firstName && parsed.lastName && parsed.username) {
       enterApp(parsed);
     }
