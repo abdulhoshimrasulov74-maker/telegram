@@ -3,143 +3,186 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uzb Telegram — Tezkor Chat, Rasm, PDF, Video va Ovoz</title>
+  <title>Telegram</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <!-- AUTH SCREEN -->
-  <section id="authScreen" class="auth-screen">
-    <div class="auth-card glass">
-      <div class="brand-badge">
-        <div class="brand-icon">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 2L11 13"></path>
-            <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
-          </svg>
-        </div>
-        <div>
-          <h1>Uzb Telegram</h1>
-          <p>Tezkor foydalanuvchilar ro‘yxati, chat, rasm va PDF yuborish, video/ovozli aloqa</p>
-        </div>
+  <section id="authScreen" class="tg-auth-screen">
+    <div class="tg-auth-card">
+      <div class="tg-auth-logo">
+        <svg viewBox="0 0 240 240" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tgGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#37AEE2" />
+              <stop offset="100%" stop-color="#1E96C8" />
+            </linearGradient>
+          </defs>
+          <circle cx="120" cy="120" r="120" fill="url(#tgGrad)" />
+          <path fill="#FFFFFF" d="M54 118.5l124-47.8c5.7-2.1 10.7 1.3 8.9 9.9l-21.1 99.4c-1.6 7.1-5.8 8.8-11.7 5.5l-32.4-23.9-15.6 15.1c-1.7 1.7-3.2 3.2-6.5 3.2l2.3-32.9 59.9-54.1c2.6-2.3-.6-3.6-4-1.3L79.9 148.7l-31.9-10c-6.9-2.2-7.1-6.9 1.5-10.2z" />
+        </svg>
+        <h1>Telegram</h1>
+        <p>Ism, familiya va username kiriting — chat darhol ochiladi.</p>
       </div>
 
-      <form id="authForm" class="auth-form">
-        <div class="field-row">
-          <div class="field">
-            <label for="firstNameInput">Ism</label>
-            <input id="firstNameInput" type="text" placeholder="Masalan: abdulhoshim" required />
-          </div>
-          <div class="field">
-            <label for="lastNameInput">Familiya</label>
-            <input id="lastNameInput" type="text" placeholder="Masalan: rasulov" required />
-          </div>
+      <form id="authForm" class="tg-auth-form">
+        <div class="tg-auth-row">
+          <input id="firstNameInput" type="text" placeholder="Ism" required />
+          <input id="lastNameInput" type="text" placeholder="Familiya" required />
         </div>
-
-        <div class="field">
-          <label for="usernameInput">Username</label>
-          <input id="usernameInput" type="text" placeholder="Masalan: rasulov" required />
-        </div>
-
-        <div class="field">
-          <label for="passwordInput">Parol</label>
-          <input id="passwordInput" type="password" placeholder="Kamida 4 belgi" minlength="4" required />
-        </div>
-
-        <button type="submit" class="btn-primary btn-full">Darhol Kirish</button>
+        <input id="usernameInput" type="text" placeholder="Username (masalan: rasulov)" required />
+        <input id="passwordInput" type="password" placeholder="Parol (kamida 4 belgi)" minlength="4" required />
+        <button type="submit" class="tg-btn-primary tg-btn-block">KIRISH</button>
       </form>
-      <p class="auth-hint">Kirgan zahoti foydalanuvchilar bir zumda ko‘rinadi — "Tarmoqqa ulanmoqda..." deb kutirmaydi.</p>
     </div>
   </section>
 
-  <!-- MAIN TELEGRAM UI -->
-  <div id="appShell" class="app-shell hidden">
-    <!-- LEFT SIDEBAR -->
-    <aside class="sidebar glass">
-      <div class="sidebar-top">
-        <div class="user-profile">
-          <div id="userAvatar" class="avatar">AR</div>
-          <div class="user-meta">
-            <strong id="userFullName">abdulhoshim rasulov</strong>
-            <span id="userHandleLine">@rasulov • Online</span>
+  <!-- TELEGRAM DESKTOP / WEB 1:1 SHELL -->
+  <div id="appShell" class="tg-app hidden">
+    <!-- LEFT COLUMN: CHAT LIST -->
+    <aside class="tg-left-pane">
+      <div class="tg-left-top">
+        <button id="menuBtn" type="button" class="tg-icon-btn" title="Menyu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <form id="addContactForm" class="tg-search-box">
+          <svg class="tg-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="filterInput" type="text" placeholder="Qidirish yoki @username..." autocomplete="off" />
+          <button type="submit" class="tg-mini-add" title="Qo‘shish">+</button>
+        </form>
+
+        <button id="refreshUsersBtn" type="button" class="tg-icon-btn" title="Yangilash">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- SLIDE-OUT TELEGRAM DRAWER -->
+      <div id="drawerOverlay" class="tg-drawer-overlay hidden">
+        <div class="tg-drawer">
+          <div class="tg-drawer-header">
+            <div id="userAvatar" class="tg-avatar tg-avatar-lg">AR</div>
+            <div class="tg-drawer-user">
+              <strong id="userFullName">abdulhoshim rasulov</strong>
+              <span id="userHandleLine">@rasulov</span>
+            </div>
+          </div>
+          <div class="tg-drawer-body">
+            <button id="drawerSavedBtn" type="button" class="tg-drawer-item">
+              <span>Saqlangan xabarlar</span>
+            </button>
+            <button id="testDevicesBtn" type="button" class="tg-drawer-item">
+              <span>Kamera va mikrofon tekshiruvi</span>
+            </button>
+            <button id="logoutBtn" type="button" class="tg-drawer-item danger">
+              <span>Chiqish</span>
+            </button>
           </div>
         </div>
-        <button id="logoutBtn" type="button" class="btn-ghost btn-sm" title="Chiqish">Chiqish</button>
       </div>
 
-      <form id="addContactForm" class="sidebar-search">
-        <input id="filterInput" type="text" placeholder="Qidirish yoki @username qo‘shish..." />
-        <button type="submit" class="btn-primary btn-sm" title="Qo'shish">+</button>
-        <button id="refreshUsersBtn" type="button" class="btn-secondary btn-sm" title="Yangilash">Yangilash</button>
-      </form>
-
-      <div class="presence-strip">
-        <span id="networkBadge" class="badge online">Online • Tayyor</span>
-        <button id="testDevicesBtn" type="button" class="btn-ghost btn-sm">Kamera/Mikrofon</button>
-      </div>
-
-      <div class="chat-list-header">BARCHA FOYDALANUVCHILAR (TEZKOR)</div>
-      <div id="contactsList" class="chat-list"></div>
+      <div id="contactsList" class="tg-chat-list"></div>
     </aside>
 
-    <!-- RIGHT CHAT & CALL AREA -->
-    <main class="main-panel">
-      <header class="chat-header glass">
-        <div class="chat-header-left">
-          <div class="avatar small" id="headerPartnerAvatar">AR</div>
-          <div>
-            <strong id="headerPartnerName">Saqlangan xabarlar</strong>
-            <span id="headerPartnerStatus">Xabar, rasm va PDF yuborishga tayyor</span>
+    <!-- RIGHT COLUMN: ACTIVE CHAT & CALLS -->
+    <section class="tg-right-pane">
+      <header class="tg-chat-top">
+        <div class="tg-chat-peer">
+          <div id="headerPartnerAvatar" class="tg-avatar tg-avatar-md">AR</div>
+          <div class="tg-chat-peer-info">
+            <div id="headerPartnerName" class="tg-peer-title">Saqlangan xabarlar</div>
+            <div id="headerPartnerStatus" class="tg-peer-sub">onlayn</div>
           </div>
         </div>
 
-        <div class="call-toolbar">
-          <button id="startVideoCallBtn" type="button" class="btn-call">Video Qo‘ng‘iroq</button>
-          <button id="startAudioCallBtn" type="button" class="btn-secondary">Ovozli Qo‘ng‘iroq</button>
-          <button id="toggleCamBtn" type="button" class="btn-ghost">Kamera: Yoniq</button>
-          <button id="toggleMicBtn" type="button" class="btn-ghost">Mikrofon: Yoniq</button>
-          <button id="endCallBtn" type="button" class="btn-danger">Tugatish</button>
+        <div class="tg-top-actions">
+          <button id="startAudioCallBtn" type="button" class="tg-icon-btn" title="Ovozli qo‘ng‘iroq">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </button>
+
+          <button id="startVideoCallBtn" type="button" class="tg-icon-btn" title="Video qo‘ng‘iroq">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7" />
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+            </svg>
+          </button>
+
+          <button id="toggleCamBtn" type="button" class="tg-pill-ctrl" title="Kamera">Kamera</button>
+          <button id="toggleMicBtn" type="button" class="tg-pill-ctrl" title="Mikrofon">Mikrofon</button>
+          <button id="endCallBtn" type="button" class="tg-pill-end" title="Tugatish">Yakunlash</button>
         </div>
       </header>
 
-      <!-- CALL STAGE -->
-      <section id="callStage" class="call-stage glass hidden">
-        <div class="call-status-bar">
-          <span id="callStateText">Aloqa o‘rnatilmoqda...</span>
-          <span id="audioHintText">Kamera va ovoz faol</span>
+      <!-- ACTIVE CALL STAGE -->
+      <section id="callStage" class="tg-call-stage hidden">
+        <div class="tg-call-bar">
+          <span id="callStateText">Ulanmoqda...</span>
+          <span id="networkBadge" class="tg-call-net">onlayn</span>
         </div>
-        <div class="video-grid">
-          <div class="video-card">
+        <div class="tg-call-videos">
+          <div class="tg-video-box">
             <video id="remoteVideo" autoplay playsinline></video>
-            <span class="video-tag" id="remoteVideoLabel">Suhbatdosh</span>
+            <span id="remoteVideoLabel" class="tg-video-badge">Suhbatdosh</span>
           </div>
-          <div class="video-card">
+          <div class="tg-video-box">
             <video id="localVideo" autoplay playsinline muted></video>
-            <span class="video-tag">Siz</span>
+            <span class="tg-video-badge">Siz</span>
           </div>
         </div>
       </section>
 
-      <!-- MESSAGES -->
-      <div id="messagesContainer" class="messages-container"></div>
+      <!-- TELEGRAM WALLPAPER MESSAGE STREAM -->
+      <div id="messagesContainer" class="tg-messages"></div>
 
-      <!-- MESSAGE COMPOSER WITH IMAGE & PDF UPLOAD -->
-      <form id="messageForm" class="composer glass">
+      <!-- TELEGRAM BOTTOM INPUT BAR -->
+      <form id="messageForm" class="tg-input-bar">
         <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
         <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
-        <button id="attachImageBtn" type="button" class="btn-secondary" title="Rasm yuborish">📷 Rasm</button>
-        <button id="attachPdfBtn" type="button" class="btn-secondary" title="PDF fayl yuborish">📄 PDF</button>
+
+        <button id="attachImageBtn" type="button" class="tg-icon-btn" title="Rasm yuborish">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+        </button>
+
+        <button id="attachPdfBtn" type="button" class="tg-icon-btn" title="PDF fayl yuborish">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+          </svg>
+        </button>
+
         <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" />
-        <button type="submit" class="btn-primary">Yuborish</button>
+
+        <button type="submit" class="tg-send-btn" title="Yuborish">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
       </form>
-    </main>
+    </section>
   </div>
 
-  <!-- IMAGE LIGHTBOX MODAL -->
-  <div id="imageModal" class="image-modal hidden">
-    <div class="image-modal-box glass">
+  <!-- IMAGE LIGHTBOX -->
+  <div id="imageModal" class="tg-modal hidden">
+    <div class="tg-modal-card">
+      <button id="closeModalBtn" type="button" class="tg-modal-close">✕</button>
       <img id="modalImagePreview" src="" alt="Rasm" />
-      <button id="closeModalBtn" type="button" class="btn-danger btn-sm">Yopish</button>
     </div>
   </div>
 
