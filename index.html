@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uzb Telegram — Shisha Effektli Messenger va Video Qo'ng'iroq</title>
+  <title>Uzb Telegram — Chat, Rasm Yuborish, Video va Ovozli Qo'ng'iroq</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -12,10 +12,15 @@
   <section id="authScreen" class="auth-screen">
     <div class="auth-card glass">
       <div class="brand-badge">
-        <div class="brand-icon">UT</div>
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"></path>
+            <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+          </svg>
+        </div>
         <div>
           <h1>Uzb Telegram</h1>
-          <p>Shisha effektli (Glassmorphism) messenger, barcha foydalanuvchilar ro‘yxati va jonli video qo‘ng‘iroq</p>
+          <p>Jonli chat, rasm yuborish, video qo‘ng‘iroq va ovozli qo‘ng‘iroq</p>
         </div>
       </div>
 
@@ -43,11 +48,11 @@
 
         <button type="submit" class="btn-primary btn-full">Akkaunt yaratish va Kirish</button>
       </form>
-      <p class="auth-hint">Kirganingizda boshqa onlayn foydalanuvchilar ro‘yxatida ko‘rinasiz — qidirish shart emas, shunchaki bosing va yozishingiz mumkin.</p>
+      <p class="auth-hint">Kirgan zahoti chap panelda foydalanuvchilar ko‘rinadi. Yangi odam qo‘shish uchun @username yozib Enter bosing.</p>
     </div>
   </section>
 
-  <!-- MAIN MESSENGER APP -->
+  <!-- MAIN TELEGRAM UI -->
   <div id="appShell" class="app-shell hidden">
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar glass">
@@ -56,38 +61,40 @@
           <div id="userAvatar" class="avatar">UT</div>
           <div class="user-meta">
             <strong id="userFullName">Foydalanuvchi</strong>
-            <span id="userHandleLine">@username • Online</span>
+            <span id="userHandleLine">@username • Onlayn</span>
           </div>
         </div>
-        <button id="logoutBtn" type="button" class="btn-ghost">Chiqish</button>
+        <button id="logoutBtn" type="button" class="btn-ghost btn-sm" title="Chiqish">Chiqish</button>
       </div>
 
-      <div class="presence-bar">
-        <span id="lobbyStatusPill" class="pill">Tarmoqqa ulanmoqda...</span>
-        <button id="refreshLobbyBtn" type="button" class="btn-secondary btn-sm">Yangilash</button>
+      <form id="addContactForm" class="sidebar-search">
+        <input id="filterInput" type="text" placeholder="Qidirish yoki @username qo‘shish..." />
+        <button type="submit" class="btn-primary btn-sm" title="Qo'shish">+</button>
+        <button id="refreshUsersBtn" type="button" class="btn-secondary btn-sm" title="Yangilash">⚡</button>
+      </form>
+
+      <div class="presence-strip">
+        <span id="networkBadge" class="badge online">Onlayn • Tayyor</span>
+        <button id="testDevicesBtn" type="button" class="btn-ghost btn-sm">Kamera/Mikrofon</button>
       </div>
 
-      <div class="chat-list-header">Barcha Akkaunt Ochganlar (Onlayn)</div>
-      <div id="contactsList" class="chat-list">
-        <div class="empty-contacts" id="emptyContactsHint">
-          Hozircha boshqa foydalanuvchilar kutilmoqda. Boshqa odam ham saytga kirib akkaunt ochsa, shu yerda darhol ko‘rinadi.
-        </div>
-      </div>
+      <div class="chat-list-header">Suhbatlar (Tanlang va yozing)</div>
+      <div id="contactsList" class="chat-list"></div>
     </aside>
 
-    <!-- RIGHT MAIN PANEL -->
+    <!-- RIGHT CHAT & CALL AREA -->
     <main class="main-panel">
       <header class="chat-header glass">
         <div class="chat-header-left">
-          <div class="avatar small" id="headerPartnerAvatar">?</div>
+          <div class="avatar small" id="headerPartnerAvatar">UT</div>
           <div>
-            <strong id="headerPartnerName">Suhbatdosh tanlang</strong>
-            <span id="headerPartnerStatus">Chap ro‘yxatdan foydalanuvchini bosing</span>
+            <strong id="headerPartnerName">Saqlangan xabarlar</strong>
+            <span id="headerPartnerStatus">O‘zingizga yozing yoki chapdan odam tanlang</span>
           </div>
         </div>
 
         <div class="call-toolbar">
-          <button id="startVideoCallBtn" type="button" class="btn-call">Video Qo‘ng‘iroq</button>
+          <button id="startVideoCallBtn" type="button" class="btn-call">Video Chaqiruv</button>
           <button id="startAudioCallBtn" type="button" class="btn-secondary">Ovozli Qo‘ng‘iroq</button>
           <button id="toggleCamBtn" type="button" class="btn-ghost">Kamera: Yoniq</button>
           <button id="toggleMicBtn" type="button" class="btn-ghost">Mikrofon: Yoniq</button>
@@ -97,31 +104,41 @@
 
       <!-- CALL STAGE -->
       <section id="callStage" class="call-stage glass hidden">
+        <div class="call-status-bar">
+          <span id="callStateText">Aloqa o‘rnatilmoqda...</span>
+          <span id="audioHintText">Video va ovoz faol</span>
+        </div>
         <div class="video-grid">
           <div class="video-card">
             <video id="remoteVideo" autoplay playsinline></video>
-            <span class="video-tag">Suhbatdosh kamerasi</span>
+            <span class="video-tag" id="remoteVideoLabel">Suhbatdosh</span>
           </div>
           <div class="video-card">
             <video id="localVideo" autoplay playsinline muted></video>
-            <span class="video-tag">Sizning kamerangiz</span>
+            <span class="video-tag">Siz</span>
           </div>
         </div>
       </section>
 
       <!-- MESSAGES -->
-      <div id="messagesContainer" class="messages-container">
-        <div class="system-note glass">
-          <strong>Uzb Telegram</strong> shisha dizaynida! Chap tomonda akkaunt ochgan odamlar avtomatik chiqadi — ustiga bosib darhol yozishingiz yoki kamera/ovoz qo‘ng‘irog‘i qilishingiz mumkin.
-        </div>
-      </div>
+      <div id="messagesContainer" class="messages-container"></div>
 
-      <!-- MESSAGE COMPOSER -->
+      <!-- MESSAGE COMPOSER WITH IMAGE UPLOAD -->
       <form id="messageForm" class="composer glass">
-        <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" required />
+        <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+        <button id="attachImageBtn" type="button" class="btn-secondary" title="Rasm yuborish">📷 Rasm</button>
+        <input id="messageInput" type="text" placeholder="Xabar yozing..." autocomplete="off" />
         <button type="submit" class="btn-primary">Yuborish</button>
       </form>
     </main>
+  </div>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div id="imageModal" class="image-modal hidden">
+    <div class="image-modal-box glass">
+      <img id="modalImagePreview" src="" alt="Rasm" />
+      <button id="closeModalBtn" type="button" class="btn-danger btn-sm">Yopish</button>
+    </div>
   </div>
 
   <script src="app.js"></script>
